@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "494221843925",
+    "project_id": "luna-store-6514e",
+    "storage_bucket": "luna-store-6514e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:494221843925:android:5a4efa3966e80de02ab15c",
+        "android_client_info": {
+          "package_name": "com.example.luna_store"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAWvVKnr-GLz_5ewl0AHnOJ4U_HswuPCb8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,21 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:provider/provider.dart';
 
-class CartScreen extends StatefulWidget {
-  final List<Map<String, dynamic>> cartProducts;
-  final Function(Map<String, dynamic>) onRemove;
+import '../providers/store_provider.dart';
+import '../models/product.dart';
 
-  const CartScreen({
-    super.key,
-    required this.cartProducts,
-    required this.onRemove,
-  });
+class CartScreen extends StatelessWidget {
+  const CartScreen({super.key});
 
-  @override
-  State<CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -26,8 +18,12 @@ class _CartScreenState extends State<CartScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      body: widget.cartProducts.isEmpty
-          ? Center(
+      body: Consumer<StoreProvider>(
+        builder: (context, store, child) {
+          final cartProducts = store.cartProducts;
+
+          if (cartProducts.isEmpty) {
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -52,81 +48,82 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ],
               ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(15),
-              itemCount: widget.cartProducts.length,
-              itemBuilder: (context, index) {
-                final product = widget.cartProducts[index];
+            );
+          }
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 15),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          product['image'],
-                          width: 90,
-                          height: 90,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const SizedBox(
-                              width: 90,
-                              height: 90,
-                              child: Icon(
-                                Icons.image_not_supported,
-                                color: Colors.grey,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              product['nameKey'].toString().tr(),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: Color(0xFF352450),
-                              ),
+          return ListView.builder(
+            padding: const EdgeInsets.all(15),
+            itemCount: cartProducts.length,
+            itemBuilder: (context, index) {
+              final Product product = cartProducts[index];
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 15),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        product.thumbnail,
+                        width: 90,
+                        height: 90,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            width: 90,
+                            height: 90,
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: Colors.grey,
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              product['price'],
-                              style: const TextStyle(
-                                color: Color(0xFF8B5CF6),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          setState(() {
-                            widget.onRemove(product);
-                          });
+                          );
                         },
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: Colors.red,
-                        ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Color(0xFF352450),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '\$${product.price.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              color: Color(0xFF8B5CF6),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        store.removeFromCart(product);
+                      },
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

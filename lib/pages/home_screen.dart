@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:provider/provider.dart';
+
+import '../models/product.dart';
+import '../providers/product_provider.dart';
+import '../providers/store_provider.dart';
 
 import 'product_details_screen.dart';
 import 'settings_screen.dart';
@@ -14,11 +19,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
-
-  List<Map<String, dynamic>> _favoriteProducts = [];
-  List<Map<String, dynamic>> _cartProducts = [];
-
   final List<String> categories = [
     'makeup',
     'skincare',
@@ -26,86 +26,29 @@ class _HomeScreenState extends State<HomeScreen> {
     'accessories',
   ];
 
-  final List<Map<String, dynamic>> products = [
-    {
-      'name': 'Beauty Cream',
-      'nameKey': 'beauty_cream',
-      'price': '\$25.00',
-      'image':
-          'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=500',
-    },
-    {
-      'name': 'Face Serum',
-      'nameKey': 'face_serum',
-      'price': '\$18.00',
-      'image':
-          'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=500',
-    },
-    {
-      'name': 'Makeup Set',
-      'nameKey': 'makeup_set',
-      'price': '\$35.00',
-      'image':
-          'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=500',
-    },
-    {
-      'name': 'Skin Care',
-      'nameKey': 'skin_care',
-      'price': '\$22.00',
-      'image':
-          'https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?w=500',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
 
-  // Add or remove favorite products
-  void _toggleFavorite(Map<String, dynamic> product) {
-    setState(() {
-      final isFavorite = _favoriteProducts.any(
-        (item) => item['name'] == product['name'],
-      );
-
-      if (isFavorite) {
-        _favoriteProducts.removeWhere(
-          (item) => item['name'] == product['name'],
-        );
-      } else {
-        _favoriteProducts.add(product);
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProductProvider>().fetchProducts();
     });
   }
 
-  // Add product to cart
-  void _addToCart(Map<String, dynamic> product) {
-    setState(() {
-      _cartProducts.add(product);
-    });
-  }
-
-  // Remove product from cart
-  void _removeFromCart(Map<String, dynamic> product) {
-    setState(() {
-      _cartProducts.remove(product);
-    });
-  }
-
-  // Open product details
-  void _openProductDetails(Map<String, dynamic> product) {
+  void _openProductDetails(Product product) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => ProductDetailsScreen(
-          name: product['nameKey'].toString().tr(),
-          price: product['price'],
-          image: product['image'],
+          productId: product.id,
           onAddToCart: () {
-            _addToCart(product);
+            context.read<StoreProvider>().addToCart(product);
           },
         ),
       ),
     );
   }
 
-  // Open settings
   void _openSettings() {
     Navigator.push(
       context,
@@ -256,109 +199,157 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 15),
 
-              // Products Grid
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: products.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 15,
-                  mainAxisSpacing: 15,
-                  childAspectRatio: 0.72,
-                ),
-                itemBuilder: (context, index) {
-                  final product = products[index];
-
-                  final isFavorite = _favoriteProducts.any(
-                    (item) => item['name'] == product['name'],
-                  );
-
-                  return GestureDetector(
-                    onTap: () {
-                      _openProductDetails(product);
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
+              // API Products
+              Consumer<ProductProvider>(
+                builder: (context, provider, child) {
+                  if (provider.isLoading) {
+                    return const Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF8B5CF6),
+                        ),
                       ),
+                    );
+                  }
+
+                  if (provider.errorMessage != null) {
+                    return Center(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(18),
-                                  ),
-                                  child: Image.network(
-                                    product['image'],
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return const Center(
-                                        child: Icon(
-                                          Icons.image_not_supported,
-                                          size: 40,
-                                          color: Colors.grey,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-
-                                // Favorite Button
-                                Positioned(
-                                  top: 8,
-                                  right: 8,
-                                  child: IconButton(
-                                    onPressed: () {
-                                      _toggleFavorite(product);
-                                    },
-                                    icon: Icon(
-                                      isFavorite
-                                          ? Icons.favorite
-                                          : Icons.favorite_border,
-                                      color: Colors.red,
-                                    ),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          Text(
+                            provider.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.red),
                           ),
-
-                          Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  product['nameKey'].toString().tr(),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF352450),
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  product['price'],
-                                  style: const TextStyle(
-                                    color: Color(0xFF8B5CF6),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          const SizedBox(height: 10),
+                          ElevatedButton(
+                            onPressed: () {
+                              context.read<ProductProvider>().fetchProducts();
+                            },
+                            child: const Text('Try Again'),
                           ),
                         ],
                       ),
-                    ),
+                    );
+                  }
+
+                  if (provider.products.isEmpty) {
+                    return const Center(child: Text('No products available.'));
+                  }
+
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: provider.products.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 15,
+                          mainAxisSpacing: 15,
+                          childAspectRatio: 0.72,
+                        ),
+                    itemBuilder: (context, index) {
+                      final Product product = provider.products[index];
+
+                      return Consumer<StoreProvider>(
+                        builder: (context, store, child) {
+                          final isFavorite = store.isFavorite(product);
+
+                          return GestureDetector(
+                            onTap: () {
+                              _openProductDetails(product);
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Stack(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                top: Radius.circular(18),
+                                              ),
+                                          child: Image.network(
+                                            product.thumbnail,
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                                  return const Center(
+                                                    child: Icon(
+                                                      Icons.image_not_supported,
+                                                      size: 40,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  );
+                                                },
+                                          ),
+                                        ),
+
+                                        // Favorite Button
+                                        Positioned(
+                                          top: 8,
+                                          right: 8,
+                                          child: IconButton(
+                                            onPressed: () {
+                                              store.toggleFavorite(product);
+                                            },
+                                            icon: Icon(
+                                              isFavorite
+                                                  ? Icons.favorite
+                                                  : Icons.favorite_border,
+                                              color: Colors.red,
+                                            ),
+                                            style: IconButton.styleFrom(
+                                              backgroundColor: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          product.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF352450),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          '\$${product.price.toStringAsFixed(2)}',
+                                          style: const TextStyle(
+                                            color: Color(0xFF8B5CF6),
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
                   );
                 },
               ),
@@ -369,31 +360,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
       // Bottom Navigation Bar
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
+        currentIndex: 0,
         onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-
           if (index == 1) {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (context) => FavoritesScreen(
-                  favoriteProducts: _favoriteProducts,
-                  onRemove: _toggleFavorite,
-                ),
-              ),
+              MaterialPageRoute(builder: (context) => const FavoritesScreen()),
             );
           } else if (index == 2) {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (context) => CartScreen(
-                  cartProducts: _cartProducts,
-                  onRemove: _removeFromCart,
-                ),
-              ),
+              MaterialPageRoute(builder: (context) => const CartScreen()),
             );
           } else if (index == 3) {
             _openSettings();

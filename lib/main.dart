@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
 
+import 'firebase_options.dart';
 import 'pages/splash_screen.dart';
-import 'theme_controller.dart';
+import 'providers/user_provider.dart';
+import 'providers/product_provider.dart';
+import 'providers/store_provider.dart';
+import 'providers/settings_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   await EasyLocalization.ensureInitialized();
 
   runApp(
@@ -13,7 +22,15 @@ Future<void> main() async {
       supportedLocales: const [Locale('en'), Locale('ar')],
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
-      child: const LunaStore(),
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => UserProvider()),
+          ChangeNotifierProvider(create: (_) => ProductProvider()),
+          ChangeNotifierProvider(create: (_) => StoreProvider()),
+          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ],
+        child: const LunaStore(),
+      ),
     ),
   );
 }
@@ -23,41 +40,26 @@ class LunaStore extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeModeNotifier,
-      builder: (context, currentTheme, child) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'Luna Store',
+    final settings = context.watch<SettingsProvider>();
 
-          theme: ThemeData(
-            brightness: Brightness.light,
-            scaffoldBackgroundColor: const Color(0xFFEDE6FF),
-            primaryColor: const Color(0xFF8B5CF6),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF8B5CF6),
-              brightness: Brightness.light,
-            ),
-          ),
+    return MaterialApp(
+      title: 'Luna Store',
+      debugShowCheckedModeBanner: false,
 
-          darkTheme: ThemeData(
-            brightness: Brightness.dark,
-            scaffoldBackgroundColor: const Color(0xFF17121F),
-            primaryColor: const Color(0xFF8B5CF6),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF8B5CF6),
-              brightness: Brightness.dark,
-            ),
-          ),
+      themeMode: settings.themeMode,
 
-          themeMode: currentTheme,
+      theme: ThemeData(
+        scaffoldBackgroundColor: const Color(0xFFEDE6FF),
+        primaryColor: const Color(0xFF8B5CF6),
+      ),
 
-          locale: context.locale,
-          supportedLocales: context.supportedLocales,
-          localizationsDelegates: context.localizationDelegates,
-          home: const SplashScreen(),
-        );
-      },
+      darkTheme: ThemeData.dark(),
+
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
+
+      home: const SplashScreen(),
     );
   }
 }
